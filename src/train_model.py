@@ -1,39 +1,34 @@
+import os
 import tensorflow as tf
 from tensorflow.keras import layers, models
-from sklearn.model_selection import train_test_split
-import matplotlib.pyplot as plt
+from tensorflow.keras.applications import MobileNetV2
+from tensorflow.keras.models import load_model
 
-def build_model():
-    tf.random.set_seed(1)
+MODEL_PATH = 'models/pump_classifier.keras'
+
+def build_model(num_classes):
+    base_model = MobileNetV2(input_shape=(128, 128, 3), include_top=False, weights='imagenet')
+    base_model.trainable = False
+
     model = models.Sequential([
-        layers.Conv2D(32, (3, 3), activation='relu', input_shape=(128,128,1)),
-        layers.MaxPooling2D((2, 2)),
-        layers.Conv2D(64, (3, 3), activation='relu', padding="SAME"),
-        layers.MaxPooling2D((2, 2)),
-        layers.Conv2D(64, (3, 3), activation='relu', padding="SAME"),
-        layers.Flatten(),
-        layers.Dense(64, activation='relu'),
-        layers.Dense(10, activation='softmax')
+        base_model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(128, activation='relu'),
+        layers.Dropout(0.3),
+        layers.Dense(num_classes, activation='softmax')
     ])
+
     model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
     return model
 
-def train_model(x_data, y_data, model_path='models/pump_classifier.keras'):
-    x_train, x_test, y_train, y_test = train_test_split(x_data, y_data, test_size=0.2, random_state=42)
-   
-    model = build_model()
+def train_model(x_train, y_train, x_val, y_val, class_names):
+    if os.path.exists(MODEL_PATH):
+        print("✅ Model already exists. Skipping training.")
+        return load_model(MODEL_PATH)
 
-    history = model.fit(
-        x_train, y_train,
-        batch_size=32,
-        epochs=50,
-        validation_data=(x_test, y_test)
-    )
-    #model.fit(x_train, y_train, batch_size=32, epochs=50, validation_data=(x_test, y_test))
-
-    loss, accuracy = model.evaluate(x_test, y_test)
-    print(f"Loss: {loss}")
-    print(f"Accuracy: {accuracy}")
-
-    model.save(model_path)
-    return model, accuracy, history
+    model = build_model(num_classes=len(class_names))
+    model.fit(x_train, y_train, epochs=30, validation_data=(x_val, y_val), batch_size=32)
+    os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+    model.save(MODEL_PATH)
+    print("✅ Model trained and saved.")
+    return model
