@@ -7,4 +7,4 @@ class_names = ['EndSuction', 'VerticalTurbine', 'SplitCase']
 (x_train, x_val, y_train, y_val), label_to_class = load_data(image_dir, class_names)
 
 model = train_model(x_train, y_train, x_val, y_val, class_names)
-predict_image(r"G:\working2023\AI study\pump_api_project\test2.jpg", "models/pump_classifier.keras", class_names)
+predict_image(r"G:\working2023\AI study\pump_api_project\test4.jpg", "models/pump_classifier.keras", class_names)
