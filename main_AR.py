@@ -13,6 +13,7 @@ APP_KEY = "d15485f6-b150-4af2-86ad-d862c233e509"
 THING_NAME = "Python_data"
 CAPTURE_PROPERTY = "capture_image"
 PREDICTION_PROPERTY = "Pump_Type"
+#PREDICTION_PERCENTAGE = "prediction_per"
 
 MODEL_PATH = "models/pump_classifier.keras"
 CLASS_NAMES = ['EndSuction', 'VerticalTurbine', 'SplitCase']
@@ -96,7 +97,6 @@ def update_thingworx_property(value):
     try:
         print(f"📤 Sending payload: {payload} to {url}")
         response = requests.put(url, headers=headers, json=payload, verify=False)
-        print(f"🔁 Status Code: {response.status_code}")
         print(f"📨 Response: {response.text}")
 
         response.raise_for_status()
@@ -114,8 +114,14 @@ if __name__ == "__main__":
             predicted_class, confidence = result
             result_text = f"{predicted_class} ({confidence:.2f})"
             print(f"🚀 Sending to ThingWorx: {result_text}")
-            update_thingworx_property(predicted_class)
+            #update_thingworx_property(predicted_class)
+            update_thingworx_property(result_text)
             print(f"✅ Final Output: {result_text}")
+            img = cv.imread(image_path)
+            plt.imshow(img)
+            plt.title(f'Prediction: {predicted_class} ({confidence:.2f})')
+            plt.axis('off')
+            plt.show()
         else:
             print("❌ Prediction failed or returned None.")
     else:
